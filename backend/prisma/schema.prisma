@@ -1,0 +1,387 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model User {
+  id                 String               @id @default(cuid())
+  email              String               @unique
+  passwordHash       String
+  role               UserRole
+  isActive           Boolean              @default(true)
+  createdAt          DateTime             @default(now())
+  updatedAt          DateTime             @updatedAt
+  admin              Admin?
+  alumni             Alumni?
+  institution        Institution?
+  notifications      Notification[]
+  recruiter          Recruiter?
+  student            Student?
+  forumPosts         ForumPost[]
+  forumComments      ForumComment[]
+  eventsOrganized    Event[]
+  eventRegistrations EventRegistration[]
+  sentMessages       Message[]
+  conversationsAsA   Conversation[]       @relation("ConversationUserA")
+  conversationsAsB   Conversation[]       @relation("ConversationUserB")
+
+  @@index([role])
+}
+
+model Admin {
+  id        String   @id @default(cuid())
+  userId    String   @unique
+  createdAt DateTime @default(now())
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model Institution {
+  id              String         @id @default(cuid())
+  userId          String         @unique
+  name            String
+  institutionCode String         @unique
+  email           String         @unique
+  phone           String?
+  address         String?
+  approvalStatus  ApprovalStatus @default(PENDING)
+  createdAt       DateTime       @default(now())
+  updatedAt       DateTime       @updatedAt
+  alumni          Alumni[]
+  user            User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  students        Student[]
+
+  @@index([approvalStatus])
+}
+
+model Student {
+  id             String              @id @default(cuid())
+  userId         String              @unique
+  institutionId  String
+  firstName      String
+  lastName       String?
+  collegeEmail   String
+  phone          String?
+  department     String
+  field          String?
+  passingYear    Int?
+  rollNumber     String?
+  bio            String?
+  profileImage   String?
+  resumeUrl      String?
+  skills         String[]
+  approvalStatus ApprovalStatus      @default(PENDING)
+  createdAt      DateTime            @default(now())
+  updatedAt      DateTime            @updatedAt
+  applications   JobApplication[]
+  mentorships    MentorshipSession[]
+  institution    Institution         @relation(fields: [institutionId], references: [id], onDelete: Cascade)
+  user           User                @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([institutionId, collegeEmail])
+  @@index([institutionId])
+  @@index([department])
+  @@index([approvalStatus])
+}
+
+model Alumni {
+  id             String              @id @default(cuid())
+  userId         String              @unique
+  institutionId  String
+  firstName      String
+  lastName       String?
+  personalEmail  String
+  phone          String?
+  passingYear    Int
+  department     String
+  field          String
+  company        String
+  jobTitle       String?
+  location       String?
+  bio            String?
+  profileImage   String?
+  skills         String[]
+  approvalStatus ApprovalStatus      @default(PENDING)
+  createdAt      DateTime            @default(now())
+  updatedAt      DateTime            @updatedAt
+  institution    Institution         @relation(fields: [institutionId], references: [id], onDelete: Cascade)
+  user           User                @relation(fields: [userId], references: [id], onDelete: Cascade)
+  mentorships    MentorshipSession[]
+  opportunities  Opportunity[]
+
+  @@index([institutionId])
+  @@index([department])
+  @@index([passingYear])
+  @@index([approvalStatus])
+}
+
+model Recruiter {
+  id             String         @id @default(cuid())
+  userId         String         @unique
+  companyName    String
+  companyEmail   String
+  phone          String?
+  companyWebsite String?
+  companyLogo    String?
+  description    String?
+  approvalStatus ApprovalStatus @default(PENDING)
+  createdAt      DateTime       @default(now())
+  updatedAt      DateTime       @updatedAt
+  jobs           Job[]
+  opportunities  Opportunity[]
+  user           User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([approvalStatus])
+}
+
+model Job {
+  id                  String           @id @default(cuid())
+  recruiterId         String
+  title               String
+  description         String
+  companyName         String
+  location            String?
+  employmentType      String?
+  experience          String?
+  salary              String?
+  department          String
+  field               String?
+  skills              String[]
+  applicationDeadline DateTime?
+  isActive            Boolean          @default(true)
+  createdAt           DateTime         @default(now())
+  updatedAt           DateTime         @updatedAt
+  recruiter           Recruiter        @relation(fields: [recruiterId], references: [id], onDelete: Cascade)
+  applications        JobApplication[]
+
+  @@index([recruiterId])
+  @@index([department])
+  @@index([field])
+  @@index([isActive])
+}
+
+model JobApplication {
+  id          String            @id @default(cuid())
+  jobId       String
+  studentId   String
+  resumeUrl   String?
+  coverLetter String?
+  status      ApplicationStatus @default(APPLIED)
+  appliedAt   DateTime          @default(now())
+  updatedAt   DateTime          @updatedAt
+  job         Job               @relation(fields: [jobId], references: [id], onDelete: Cascade)
+  student     Student           @relation(fields: [studentId], references: [id], onDelete: Cascade)
+
+  @@unique([jobId, studentId])
+  @@index([studentId])
+  @@index([status])
+}
+
+model MentorshipSession {
+  id           String        @id @default(cuid())
+  studentId    String
+  alumniId     String
+  topic        String?
+  message      String?
+  slot1        DateTime?
+  slot2        DateTime?
+  slot3        DateTime?
+  selectedSlot DateTime?
+  status       SessionStatus @default(REQUESTED)
+  createdAt    DateTime      @default(now())
+  updatedAt    DateTime      @updatedAt
+  alumni       Alumni        @relation(fields: [alumniId], references: [id], onDelete: Cascade)
+  student      Student       @relation(fields: [studentId], references: [id], onDelete: Cascade)
+
+  @@index([studentId])
+  @@index([alumniId])
+  @@index([status])
+}
+
+model Opportunity {
+  id             String            @id @default(cuid())
+  title          String
+  description    String
+  type           OpportunityType
+  companyName    String?
+  location       String?
+  department     String?
+  field          String?
+  applicationUrl String?
+  status         OpportunityStatus @default(ACTIVE)
+  alumniId       String?
+  recruiterId    String?
+  expiresAt      DateTime?
+  createdAt      DateTime          @default(now())
+  updatedAt      DateTime          @updatedAt
+  alumni         Alumni?           @relation(fields: [alumniId], references: [id])
+  recruiter      Recruiter?        @relation(fields: [recruiterId], references: [id])
+
+  @@index([type])
+  @@index([status])
+  @@index([department])
+  @@index([field])
+}
+
+model Notification {
+  id        String   @id @default(cuid())
+  userId    String
+  title     String
+  message   String
+  isRead    Boolean  @default(false)
+  createdAt DateTime @default(now())
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([isRead])
+}
+
+model ForumPost {
+  id        String         @id @default(cuid())
+  authorId  String
+  title     String
+  content   String
+  category  String?
+  createdAt DateTime       @default(now())
+  updatedAt DateTime       @updatedAt
+  author    User           @relation(fields: [authorId], references: [id], onDelete: Cascade)
+  comments  ForumComment[]
+
+  @@index([authorId])
+  @@index([category])
+}
+
+model ForumComment {
+  id        String    @id @default(cuid())
+  postId    String
+  authorId  String
+  content   String
+  createdAt DateTime  @default(now())
+  post      ForumPost @relation(fields: [postId], references: [id], onDelete: Cascade)
+  author    User      @relation(fields: [authorId], references: [id], onDelete: Cascade)
+
+  @@index([postId])
+  @@index([authorId])
+}
+
+model Event {
+  id            String              @id @default(cuid())
+  organizerId   String
+  title         String
+  description   String
+  type          EventType           @default(WEBINAR)
+  mode          EventMode           @default(ONLINE)
+  location      String?
+  meetingLink   String?
+  startsAt      DateTime
+  endsAt        DateTime?
+  capacity      Int?
+  createdAt     DateTime            @default(now())
+  updatedAt     DateTime            @updatedAt
+  organizer     User                @relation(fields: [organizerId], references: [id], onDelete: Cascade)
+  registrations EventRegistration[]
+
+  @@index([organizerId])
+  @@index([startsAt])
+}
+
+model EventRegistration {
+  id           String   @id @default(cuid())
+  eventId      String
+  userId       String
+  registeredAt DateTime @default(now())
+  attended     Boolean  @default(false)
+  event        Event    @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([eventId, userId])
+  @@index([eventId])
+  @@index([userId])
+}
+
+model Conversation {
+  id            String    @id @default(cuid())
+  userAId       String
+  userBId       String
+  createdAt     DateTime  @default(now())
+  lastMessageAt DateTime  @default(now())
+  userA         User      @relation("ConversationUserA", fields: [userAId], references: [id], onDelete: Cascade)
+  userB         User      @relation("ConversationUserB", fields: [userBId], references: [id], onDelete: Cascade)
+  messages      Message[]
+
+  @@unique([userAId, userBId])
+  @@index([userAId])
+  @@index([userBId])
+}
+
+model Message {
+  id             String       @id @default(cuid())
+  conversationId String
+  senderId       String
+  content        String
+  readAt         DateTime?
+  createdAt      DateTime     @default(now())
+  conversation   Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  sender         User         @relation(fields: [senderId], references: [id], onDelete: Cascade)
+
+  @@index([conversationId])
+  @@index([senderId])
+}
+
+enum EventType {
+  WEBINAR
+  GUEST_LECTURE
+  REUNION
+  WORKSHOP
+  CAREER_TALK
+}
+
+enum EventMode {
+  ONLINE
+  IN_PERSON
+}
+
+enum UserRole {
+  ADMIN
+  INSTITUTION
+  STUDENT
+  ALUMNI
+  RECRUITER
+}
+
+enum ApprovalStatus {
+  PENDING
+  APPROVED
+  REJECTED
+}
+
+enum ApplicationStatus {
+  APPLIED
+  SHORTLISTED
+  REJECTED
+  SELECTED
+}
+
+enum SessionStatus {
+  REQUESTED
+  CONFIRMED
+  COMPLETED
+  CANCELLED
+  RESCHEDULED
+}
+
+enum OpportunityType {
+  JOB
+  INTERNSHIP
+  EVENT
+  SCHOLARSHIP
+  OTHER
+}
+
+enum OpportunityStatus {
+  ACTIVE
+  CLOSED
+}

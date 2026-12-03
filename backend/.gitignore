@@ -1,0 +1,16 @@
+node_modules
+# Keep environment variables out of version control
+.env
+
+/generated/prisma
+
+# User-uploaded files (resumes, etc.) - local dev storage only
+/uploads/
+
+# Auto-generated AI-tool skill docs (created by `prisma skills sync` postinstall)
+.agents/
+.claude/
+.cursor/
+.devin/
+.windsurf/
+skills-lock.json
